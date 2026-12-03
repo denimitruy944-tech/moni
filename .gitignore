@@ -1,24 +1,601 @@
-# Compiled class file
-*.class
+<!DOCTYPE html>
+<html lang="ru"><head><script>(function(){
+function slug(s){
+  try{return s.trim().toLowerCase().replace(/[^\p{L}\p{N}\s_-]/gu,'').replace(/\s+/g,'-');}
+  catch(e){return s.trim().toLowerCase().replace(/[^a-z0-9\s_-]/g,'').replace(/\s+/g,'-');}
+}
+function findHashTarget(hash){
+  if(!hash||hash==='#')return null;
+  var raw=hash.charAt(0)==='#'?hash.slice(1):hash;
+  var dec=raw;
+  try{dec=decodeURIComponent(raw);}catch(e){}
+  var el=document.getElementById(raw)||document.getElementById(dec);
+  if(el)return el;
+  try{
+    if(typeof CSS!=='undefined'&&CSS.escape){
+      el=document.querySelector('[name="'+CSS.escape(raw)+'"]')||
+         document.querySelector('[name="'+CSS.escape(dec)+'"]');
+    }else{
+      var named=document.getElementsByName(raw);
+      if(named&&named.length>0)return named[0];
+    }
+  }catch(e){}
+  if(el)return el;
+  var targetSlug=slug(dec);
+  if(targetSlug){
+    var headings=document.querySelectorAll('h1,h2,h3,h4,h5,h6');
+    for(var i=0;i<headings.length;i++){
+      if(slug(headings[i].textContent||'')===targetSlug)return headings[i];
+    }
+  }
+  return null;
+}
+function getInPageHash(a,href){
+  if(href.charAt(0)==='#')return href;
+  try{
+    var u=new URL(href,window.location.href);
+    if(u.hash&&u.origin===window.location.origin&&u.pathname===window.location.pathname){
+      return u.hash;
+    }
+  }catch(e){}
+  return null;
+}
+function findAnchor(target){
+  var el=target instanceof Element?target:(target&&target.parentElement?target.parentElement:null);
+  return el&&typeof el.closest==='function'?el.closest('a'):null;
+}
+function configureAnchor(a){
+  var href=a.getAttribute('href');
+  if(!href||href.trim().toLowerCase().indexOf('javascript:')===0||a.hasAttribute('download'))return;
+  if(getInPageHash(a,href)!==null)return;
+  var t=a.getAttribute('target');
+  if(!t||t.toLowerCase()!=='_blank'){a.setAttribute('target','_blank');}
+  if(!a.getAttribute('rel')){a.setAttribute('rel','noopener noreferrer');}
+}
+function configureAllAnchors(){
+  var anchors=document.querySelectorAll('a[href]');
+  for(var i=0;i<anchors.length;i++){configureAnchor(anchors[i]);}
+}
+if(document.readyState==='loading'){
+  document.addEventListener('DOMContentLoaded',configureAllAnchors,{once:true});
+}else{
+  configureAllAnchors();
+}
+document.addEventListener('click',function(event){
+  var a=findAnchor(event.target);
+  if(a)configureAnchor(a);
+},{capture:true});
+document.addEventListener('click',function(event){
+  if(event.defaultPrevented)return;
+  var a=findAnchor(event.target);
+  if(!a)return;
+  var href=a.getAttribute('href');
+  if(!href||href.trim().toLowerCase().indexOf('javascript:')===0||a.hasAttribute('download'))return;
+  var hash=getInPageHash(a,href);
+  if(hash===null)return;
+  event.preventDefault();
+  if(hash==='#'){window.scrollTo({top:0,behavior:'smooth'});return;}
+  var targetEl=findHashTarget(hash);
+  if(targetEl){targetEl.scrollIntoView({behavior:'smooth',block:'start'});}
+});
+})();</script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Расписание уроков — Виджет 4x2</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    /* Базовые настройки шрифта и адаптивного контейнера под виджет 4x2 */
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-# Log file
-*.log
+    html,
+    body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Roboto', sans-serif;
+      background-color: #121214;
+      color: #f2f2f7;
+    }
 
-# BlueJ files
-*.ctxt
+    /* Градиентный фон в серо-графитовой гамме */
+    .graphite-card {
+      background: linear-gradient(165deg, #2d2d32 0%, #1d1d20 52%, #141417 100%);
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
 
-# Mobile Tools for Java (J2ME)
-.mtj.tmp/
+    /* Активная строка текущего урока */
+    .lesson-active {
+      background: rgba(255, 255, 255, 0.14);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+    }
 
-# Package Files #
-*.jar
-*.war
-*.nar
-*.ear
-*.zip
-*.tar.gz
-*.rar
+    /* Табличные цифры, чтобы время и номера уроков не дергались */
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+<style>*, ::before, ::after{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgb(59 130 246 / 0.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/* ! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com */*,::after,::before{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::after,::before{--tw-content:''}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0;padding:0}legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.pointer-events-none{pointer-events:none}.fixed{position:fixed}.bottom-4{bottom:1rem}.left-1\/2{left:50%}.mb-0\.5{margin-bottom:0.125rem}.mb-2\.5{margin-bottom:0.625rem}.inline-block{display:inline-block}.flex{display:flex}.hidden{display:none}.aspect-\[2\/1\]{aspect-ratio:2/1}.h-2{height:0.5rem}.min-h-0{min-height:0px}.min-h-\[168px\]{min-height:168px}.min-h-screen{min-height:100vh}.w-2{width:0.5rem}.w-full{width:100%}.min-w-0{min-width:0px}.max-w-\[140px\]{max-width:140px}.max-w-md{max-width:28rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.-translate-x-1\/2{--tw-translate-x:-50%;transform:translate(var(--tw-translate-x), var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;user-select:none}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-center{align-items:center}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.justify-evenly{justify-content:space-evenly}.gap-1\.5{gap:0.375rem}.gap-2{gap:0.5rem}.gap-\[1px\]{gap:1px}.overflow-hidden{overflow:hidden}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded-2xl{border-radius:1rem}.rounded-3xl{border-radius:1.5rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:0.5rem}.rounded-md{border-radius:0.375rem}.rounded-xl{border-radius:0.75rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-white\/10{border-color:rgb(255 255 255 / 0.1)}.border-zinc-700{--tw-border-opacity:1;border-color:rgb(63 63 70 / var(--tw-border-opacity, 1))}.border-zinc-700\/70{border-color:rgb(63 63 70 / 0.7)}.border-zinc-800{--tw-border-opacity:1;border-color:rgb(39 39 42 / var(--tw-border-opacity, 1))}.bg-white\/10{background-color:rgb(255 255 255 / 0.1)}.bg-zinc-400{--tw-bg-opacity:1;background-color:rgb(161 161 170 / var(--tw-bg-opacity, 1))}.bg-zinc-700{--tw-bg-opacity:1;background-color:rgb(63 63 70 / var(--tw-bg-opacity, 1))}.bg-zinc-800{--tw-bg-opacity:1;background-color:rgb(39 39 42 / var(--tw-bg-opacity, 1))}.bg-zinc-800\/90{background-color:rgb(39 39 42 / 0.9)}.bg-zinc-900\/95{background-color:rgb(24 24 27 / 0.95)}.p-2\.5{padding:0.625rem}.p-3{padding:0.75rem}.px-1{padding-left:0.25rem;padding-right:0.25rem}.px-1\.5{padding-left:0.375rem;padding-right:0.375rem}.px-2{padding-left:0.5rem;padding-right:0.5rem}.px-2\.5{padding-left:0.625rem;padding-right:0.625rem}.px-3\.5{padding-left:0.875rem;padding-right:0.875rem}.py-0\.5{padding-top:0.125rem;padding-bottom:0.125rem}.py-1{padding-top:0.25rem;padding-bottom:0.25rem}.py-2{padding-top:0.5rem;padding-bottom:0.5rem}.py-2\.5{padding-top:0.625rem;padding-bottom:0.625rem}.py-\[2px\]{padding-top:2px;padding-bottom:2px}.pb-1{padding-bottom:0.25rem}.pt-0\.5{padding-top:0.125rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[9px\]{font-size:9px}.text-xs{font-size:0.75rem;line-height:1rem}.text-\[10\.5px\]{font-size:10.5px}.font-bold{font-weight:700}.font-medium{font-weight:500}.font-semibold{font-weight:600}.font-normal{font-weight:400}.uppercase{text-transform:uppercase}.tabular-nums{--tw-numeric-spacing:tabular-nums;font-variant-numeric:var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction)}.leading-tight{line-height:1.25}.tracking-wider{letter-spacing:0.05em}.text-white{--tw-text-opacity:1;color:rgb(255 255 255 / var(--tw-text-opacity, 1))}.text-zinc-100{--tw-text-opacity:1;color:rgb(244 244 245 / var(--tw-text-opacity, 1))}.text-zinc-200{--tw-text-opacity:1;color:rgb(228 228 231 / var(--tw-text-opacity, 1))}.text-zinc-300{--tw-text-opacity:1;color:rgb(212 212 216 / var(--tw-text-opacity, 1))}.text-zinc-400{--tw-text-opacity:1;color:rgb(161 161 170 / var(--tw-text-opacity, 1))}.text-zinc-500{--tw-text-opacity:1;color:rgb(113 113 122 / var(--tw-text-opacity, 1))}.opacity-0{opacity:0}.shadow-lg{--tw-shadow:0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color), 0 4px 6px -4px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--tw-shadow)}.transition{transition-property:color, background-color, border-color, fill, stroke, opacity, box-shadow, transform, filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter, -webkit-text-decoration-color, -webkit-backdrop-filter;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-opacity{transition-property:opacity;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.transition-colors{transition-property:color, background-color, border-color, fill, stroke, -webkit-text-decoration-color;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke;transition-property:color, background-color, border-color, text-decoration-color, fill, stroke, -webkit-text-decoration-color;transition-timing-function:cubic-bezier(0.4, 0, 0.2, 1);transition-duration:150ms}.duration-200{transition-duration:200ms}.hover\:bg-zinc-600:hover{--tw-bg-opacity:1;background-color:rgb(82 82 91 / var(--tw-bg-opacity, 1))}.hover\:bg-zinc-700:hover{--tw-bg-opacity:1;background-color:rgb(63 63 70 / var(--tw-bg-opacity, 1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}@media (min-width: 640px){.sm\:inline{display:inline}.sm\:p-6{padding:1.5rem}.sm\:px-4{padding-left:1rem;padding-right:1rem}.sm\:py-3{padding-top:0.75rem;padding-bottom:0.75rem}.sm\:text-\[10px\]{font-size:10px}.sm\:text-\[11px\]{font-size:11px}.sm\:text-xs{font-size:0.75rem;line-height:1rem}.sm\:text-\[10\.5px\]{font-size:10.5px}.sm\:text-\[11\.5px\]{font-size:11.5px}}</style></head>
+<body class="flex flex-col items-center justify-center min-h-screen p-3 sm:p-6 select-none">
+  <!-- Вспомогательная панель управления для предпросмотра (можно скрыть или использовать для проверки любого дня/времени) -->
+  <div class="w-full max-w-md mb-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-xs text-zinc-400">
+    <div class="flex items-center gap-1.5">
+      <span class="inline-block w-2 h-2 rounded-full bg-zinc-400" id="statusDot"></span>
+      <span id="liveClock" class="tabular-nums font-medium text-zinc-300">18:04</span>
+      <span id="statusHint" class="text-zinc-500">Ручной тест</span>
+    </div>
 
-# virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
-hs_err_pid*
-replay_pid*
+    <div class="flex items-center gap-1.5">
+      <button type="button" id="togglePreviewModeBtn" class="px-2.5 py-1 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 text-zinc-200 border border-zinc-700/70 transition cursor-pointer">
+        Тест времени
+      </button>
+      <button type="button" id="copyHtmlBtn" class="px-2.5 py-1 rounded-lg bg-zinc-800/90 hover:bg-zinc-700 text-zinc-200 border border-zinc-700/70 transition cursor-pointer">
+        Копировать код
+      </button>
+    </div>
+  </div>
+
+  <!-- Необязательная панель симуляции времени и дня недели для проверки работы виджета -->
+  <div id="simControls" class="w-full max-w-md mb-2.5 p-2.5 rounded-2xl bg-zinc-900/95 border border-zinc-800 text-xs text-zinc-300 flex flex-col gap-2">
+    <div class="flex items-center justify-between gap-2">
+      <label for="simDaySelect" class="text-zinc-400 shrink-0">День:</label>
+      <select id="simDaySelect" class="flex-1 rounded-lg bg-zinc-800 border border-zinc-700 px-2 py-1 text-zinc-100 focus:outline-none">
+        <option value="auto">Автоматически (реальный день)</option>
+        <option value="1">Понедельник</option>
+        <option value="2">Вторник</option>
+        <option value="3">Среда</option>
+        <option value="4">Четверг</option>
+        <option value="5">Пятница</option>
+        <option value="6">Суббота</option>
+        <option value="0">Воскресенье (переход на Пн)</option>
+      </select>
+    </div>
+
+    <div class="flex items-center justify-between gap-2">
+      <label for="simTimeInput" class="text-zinc-400 shrink-0">Время:</label>
+      <input type="time" id="simTimeInput" class="rounded-lg bg-zinc-800 border border-zinc-700 px-2 py-1 text-zinc-100 tabular-nums focus:outline-none">
+      <button type="button" id="resetSimBtn" class="px-2.5 py-1 rounded-lg bg-zinc-700 hover:bg-zinc-600 text-white transition cursor-pointer">
+        Сброс
+      </button>
+    </div>
+  </div>
+
+  <!-- Основной контейнер виджета размером 4x2 (широкий горизонтальный блок) -->
+  <main id="widgetCard" class="graphite-card w-full max-w-md aspect-[2/1] min-h-[168px] rounded-3xl border border-white/10 px-3.5 py-2.5 sm:px-4 sm:py-3 flex flex-col justify-between overflow-hidden" aria-label="Виджет расписания уроков 4 на 2">
+    <!-- Шапка виджета: день недели и количество уроков -->
+    <header class="flex items-center justify-between gap-2 pb-1 mb-0.5 border-b border-white/10 shrink-0">
+      <div class="flex items-center gap-1.5 min-w-0">
+        <span id="dayTitle" class="text-[11px] sm:text-xs font-bold tracking-wider uppercase text-zinc-200 truncate">ПЯТНИЦА</span>
+        <span id="dayBadge" class="text-[9px] sm:text-[10px] font-semibold uppercase px-1.5 py-0.5 rounded-md bg-white/10 text-zinc-300 shrink-0">СЛЕД.</span>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <span id="currentLessonStatus" class="text-[10px] text-zinc-400 truncate max-w-[140px]">След. учебный день</span>
+        <span id="lessonsCount" class="text-[10px] sm:text-[11px] font-medium text-zinc-400 tabular-nums">6 ур.</span>
+      </div>
+    </header>
+
+    <!-- Список уроков на выбранный/текущий учебный день -->
+    <section id="lessonsContainer" class="flex-1 min-h-0 flex flex-col justify-evenly gap-[1px] pt-0.5" aria-live="polite"><div class="flex items-center justify-between gap-2 px-2 py-[2px] rounded-lg min-h-0 transition-colors text-zinc-300"><div class="flex items-center gap-1.5 min-w-0 flex-1"><span class="text-[10.5px] sm:text-[11px] font-semibold tabular-nums shrink-0 text-zinc-500">1.</span><span class="text-[10.5px] sm:text-[11.5px] leading-tight truncate font-normal text-zinc-200">Литература</span></div><span class="text-[10px] sm:text-[10.5px] leading-tight tabular-nums shrink-0 text-zinc-500">08:30-09:15</span></div><div class="flex items-center justify-between gap-2 px-2 py-[2px] rounded-lg min-h-0 transition-colors text-zinc-300"><div class="flex items-center gap-1.5 min-w-0 flex-1"><span class="text-[10.5px] sm:text-[11px] font-semibold tabular-nums shrink-0 text-zinc-500">2.</span><span class="text-[10.5px] sm:text-[11.5px] leading-tight truncate font-normal text-zinc-200">Русский язык</span></div><span class="text-[10px] sm:text-[10.5px] leading-tight tabular-nums shrink-0 text-zinc-500">09:25-10:10</span></div><div class="flex items-center justify-between gap-2 px-2 py-[2px] rounded-lg min-h-0 transition-colors text-zinc-300"><div class="flex items-center gap-1.5 min-w-0 flex-1"><span class="text-[10.5px] sm:text-[11px] font-semibold tabular-nums shrink-0 text-zinc-500">3.</span><span class="text-[10.5px] sm:text-[11.5px] leading-tight truncate font-normal text-zinc-200">Биология</span></div><span class="text-[10px] sm:text-[10.5px] leading-tight tabular-nums shrink-0 text-zinc-500">10:25-11:10</span></div><div class="flex items-center justify-between gap-2 px-2 py-[2px] rounded-lg min-h-0 transition-colors text-zinc-300"><div class="flex items-center gap-1.5 min-w-0 flex-1"><span class="text-[10.5px] sm:text-[11px] font-semibold tabular-nums shrink-0 text-zinc-500">4.</span><span class="text-[10.5px] sm:text-[11.5px] leading-tight truncate font-normal text-zinc-200">География</span></div><span class="text-[10px] sm:text-[10.5px] leading-tight tabular-nums shrink-0 text-zinc-500">11:25-12:10</span></div><div class="flex items-center justify-between gap-2 px-2 py-[2px] rounded-lg min-h-0 transition-colors text-zinc-300"><div class="flex items-center gap-1.5 min-w-0 flex-1"><span class="text-[10.5px] sm:text-[11px] font-semibold tabular-nums shrink-0 text-zinc-500">5.</span><span class="text-[10.5px] sm:text-[11.5px] leading-tight truncate font-normal text-zinc-200">Алгебра</span></div><span class="text-[10px] sm:text-[10.5px] leading-tight tabular-nums shrink-0 text-zinc-500">12:25-13:10</span></div><div class="flex items-center justify-between gap-2 px-2 py-[2px] rounded-lg min-h-0 transition-colors text-zinc-300"><div class="flex items-center gap-1.5 min-w-0 flex-1"><span class="text-[10.5px] sm:text-[11px] font-semibold tabular-nums shrink-0 text-zinc-500">6.</span><span class="text-[10.5px] sm:text-[11.5px] leading-tight truncate font-normal text-zinc-200">Физика</span></div><span class="text-[10px] sm:text-[10.5px] leading-tight tabular-nums shrink-0 text-zinc-500">13:20-14:05</span></div></section>
+  </main>
+
+  <!-- Сообщение-уведомление вместо alert() -->
+  <div id="toastMessage" class="fixed bottom-4 left-1/2 -translate-x-1/2 px-3.5 py-2 rounded-xl bg-zinc-800 text-zinc-100 text-xs border border-zinc-700 shadow-lg opacity-0 pointer-events-none transition-opacity duration-200" role="status"></div>
+
+  <script>
+    /**
+     * Расписание звонков для всех уроков (1-6).
+     * В субботу используются первые 5 интервалов по порядку уроков.
+     */
+    const BELL_SCHEDULE = [
+      "08:30-09:15",
+      "09:25-10:10",
+      "10:25-11:10",
+      "11:25-12:10",
+      "12:25-13:10",
+      "13:20-14:05"
+    ];
+
+    /**
+     * Расписание уроков по дням недели.
+     * Ключи соответствуют Date.prototype.getDay(): 1..6 (Пн..Сб).
+     */
+    const WEEKLY_SCHEDULE = {
+      1: {
+        title: "ПОНЕДЕЛЬНИК",
+        lessons: [
+          "Английский язык",
+          "Литература",
+          "Алгебра",
+          "Информатика",
+          "География",
+          "Физ-ра"
+        ]
+      },
+      2: {
+        title: "ВТОРНИК",
+        lessons: [
+          "Геометрия",
+          "Физика",
+          "Труд",
+          "Труд",
+          "Русский язык",
+          "Татарский язык"
+        ]
+      },
+      3: {
+        title: "СРЕДА",
+        lessons: [
+          "Информатика",
+          "Алгебра",
+          "История",
+          "Русский язык",
+          "Биология",
+          "Английский язык"
+        ]
+      },
+      4: {
+        title: "ЧЕТВЕРГ",
+        lessons: [
+          "Физ-ра",
+          "Татарский язык",
+          "Музыка",
+          "История",
+          "Геометрия",
+          "Английский язык"
+        ]
+      },
+      5: {
+        title: "ПЯТНИЦА",
+        lessons: [
+          "Литература",
+          "Русский язык",
+          "Биология",
+          "География",
+          "Алгебра",
+          "Физика"
+        ]
+      },
+      6: {
+        title: "СУББОТА",
+        lessons: [
+          "ИЗО",
+          "Вероятность и статистика",
+          "Татарский язык",
+          "Русский язык",
+          "История"
+        ]
+      }
+    };
+
+    // Порог перехода на следующий учебный день: 14:05 (845 минут от полуночи)
+    const END_OF_DAY_MINUTES = 14 * 60 + 5;
+
+    // Состояние панели симуляции для проверки логики
+    const simulationState = {
+      enabled: false,
+      dayOverride: "auto",
+      timeOverride: ""
+    };
+
+    /**
+     * Показывает короткое уведомление внизу экрана без использования alert().
+     */
+    function showToast(text) {
+      const toast = document.getElementById("toastMessage");
+      if (!toast) return;
+      toast.textContent = text;
+      toast.classList.remove("opacity-0");
+      toast.classList.add("opacity-100");
+
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => {
+        toast.classList.remove("opacity-100");
+        toast.classList.add("opacity-0");
+      }, 2200);
+    }
+
+    /**
+     * Переводит строку "HH:MM" в количество минут с начала суток.
+     */
+    function timeToMinutes(timeStr) {
+      if (typeof timeStr !== "string") return null;
+      const parts = timeStr.trim().split(":");
+      if (parts.length !== 2) return null;
+      const hours = Number(parts[0]);
+      const minutes = Number(parts[1]);
+      if (
+        !Number.isInteger(hours) ||
+        !Number.isInteger(minutes) ||
+        hours < 0 ||
+        hours > 23 ||
+        minutes < 0 ||
+        minutes > 59
+      ) {
+        return null;
+      }
+      return hours * 60 + minutes;
+    }
+
+    /**
+     * Проверяет, идет ли урок в интервале "HH:MM-HH:MM" в заданную минуту суток.
+     */
+    function isLessonActive(interval, currentMinutes) {
+      if (!interval || typeof interval !== "string") return false;
+      const [startRaw, endRaw] = interval.split("-");
+      const startMin = timeToMinutes(startRaw);
+      const endMin = timeToMinutes(endRaw);
+      if (startMin === null || endMin === null) return false;
+      return currentMinutes >= startMin && currentMinutes < endMin;
+    }
+
+    /**
+     * Возвращает текущие день недели (0..6) и минуты от начала суток с учетом симуляции.
+     */
+    function getEffectiveDateTime() {
+      const realNow = new Date();
+      let day = realNow.getDay();
+      let minutes = realNow.getHours() * 60 + realNow.getMinutes();
+
+      if (simulationState.enabled) {
+        if (simulationState.dayOverride !== "auto") {
+          const parsedDay = Number(simulationState.dayOverride);
+          if (Number.isInteger(parsedDay) && parsedDay >= 0 && parsedDay <= 6) {
+            day = parsedDay;
+          }
+        }
+        if (simulationState.timeOverride) {
+          const parsedMinutes = timeToMinutes(simulationState.timeOverride);
+          if (parsedMinutes !== null) {
+            minutes = parsedMinutes;
+          }
+        }
+      }
+
+      return { day, minutes };
+    }
+
+    /**
+     * Определяет, какой день расписания нужно отобразить и нужно ли показать пометку "СЛЕД.".
+     * По воскресеньям (0) или после 14:05 переключается на следующий учебный день.
+     */
+    function resolveScheduleDay(day, minutes) {
+      if (day === 0) {
+        return { dayIndex: 1, isNextDay: true };
+      }
+      if (minutes >= END_OF_DAY_MINUTES) {
+        const nextDay = day === 6 ? 1 : day + 1;
+        return { dayIndex: nextDay, isNextDay: true };
+      }
+      return { dayIndex: day, isNextDay: false };
+    }
+
+    /**
+     * Форматирует минуты от начала суток в "HH:MM".
+     */
+    function formatMinutesToClock(totalMinutes) {
+      const safeMin = ((totalMinutes % 1440) + 1440) % 1440;
+      const h = String(Math.floor(safeMin / 60)).padStart(2, "0");
+      const m = String(safeMin % 60).padStart(2, "0");
+      return `${h}:${m}`;
+    }
+
+    /**
+     * Перерисовывает интерфейс виджета на основе текущего времени и дня недели.
+     */
+    function renderWidget() {
+      try {
+        const { day, minutes } = getEffectiveDateTime();
+        const { dayIndex, isNextDay } = resolveScheduleDay(day, minutes);
+        const daySchedule = WEEKLY_SCHEDULE[dayIndex] || WEEKLY_SCHEDULE[1];
+
+        const clockEl = document.getElementById("liveClock");
+        const statusHintEl = document.getElementById("statusHint");
+        const dayTitleEl = document.getElementById("dayTitle");
+        const dayBadgeEl = document.getElementById("dayBadge");
+        const lessonsCountEl = document.getElementById("lessonsCount");
+        const currentLessonStatusEl = document.getElementById("currentLessonStatus");
+        const containerEl = document.getElementById("lessonsContainer");
+
+        if (clockEl) {
+          clockEl.textContent = formatMinutesToClock(minutes);
+        }
+
+        if (statusHintEl) {
+          statusHintEl.textContent = simulationState.enabled ? "Ручной тест" : "Авторежим";
+        }
+
+        if (dayTitleEl) {
+          dayTitleEl.textContent = daySchedule.title;
+        }
+
+        if (dayBadgeEl) {
+          if (isNextDay) {
+            dayBadgeEl.textContent = day === 0 ? "ПН" : "СЛЕД.";
+            dayBadgeEl.classList.remove("hidden");
+          } else {
+            dayBadgeEl.classList.add("hidden");
+          }
+        }
+
+        if (lessonsCountEl) {
+          lessonsCountEl.textContent = `${daySchedule.lessons.length} ур.`;
+        }
+
+        let activeLessonTitle = "";
+        const fragment = document.createDocumentFragment();
+
+        daySchedule.lessons.forEach((subjectName, index) => {
+          const bellTime = BELL_SCHEDULE[index] || "";
+          const active = !isNextDay && isLessonActive(bellTime, minutes);
+
+          if (active) {
+            activeLessonTitle = `${index + 1} ур.: ${subjectName}`;
+          }
+
+          const row = document.createElement("div");
+          row.className =
+            "flex items-center justify-between gap-2 px-2 py-[2px] rounded-lg min-h-0 transition-colors " +
+            (active ? "lesson-active text-white" : "text-zinc-300");
+
+          const leftGroup = document.createElement("div");
+          leftGroup.className = "flex items-center gap-1.5 min-w-0 flex-1";
+
+          const numSpan = document.createElement("span");
+          numSpan.className =
+            "text-[10.5px] sm:text-[11px] font-semibold tabular-nums shrink-0 " +
+            (active ? "text-white" : "text-zinc-500");
+          numSpan.textContent = `${index + 1}.`;
+
+          const subjectSpan = document.createElement("span");
+          subjectSpan.className =
+            "text-[10.5px] sm:text-[11.5px] leading-tight truncate " +
+            (active ? "font-semibold text-white" : "font-normal text-zinc-200");
+          subjectSpan.textContent = subjectName;
+
+          leftGroup.appendChild(numSpan);
+          leftGroup.appendChild(subjectSpan);
+
+          const timeSpan = document.createElement("span");
+          timeSpan.className =
+            "text-[10px] sm:text-[10.5px] leading-tight tabular-nums shrink-0 " +
+            (active ? "font-semibold text-zinc-100" : "text-zinc-500");
+          timeSpan.textContent = bellTime;
+
+          row.appendChild(leftGroup);
+          row.appendChild(timeSpan);
+          fragment.appendChild(row);
+        });
+
+        if (currentLessonStatusEl) {
+          if (activeLessonTitle) {
+            currentLessonStatusEl.textContent = `Сейчас: ${activeLessonTitle}`;
+            currentLessonStatusEl.className =
+              "text-[10px] font-medium text-zinc-200 truncate max-w-[155px]";
+          } else if (isNextDay) {
+            currentLessonStatusEl.textContent = "След. учебный день";
+            currentLessonStatusEl.className =
+              "text-[10px] text-zinc-400 truncate max-w-[140px]";
+          } else {
+            currentLessonStatusEl.textContent = "Перемена / вне урока";
+            currentLessonStatusEl.className =
+              "text-[10px] text-zinc-500 truncate max-w-[140px]";
+          }
+        }
+
+        if (containerEl) {
+          containerEl.replaceChildren(fragment);
+        }
+      } catch (err) {
+        console.error("Ошибка отрисовки виджета расписания:", err);
+      }
+    }
+
+    /**
+     * Копирует полный исходный код текущей страницы в буфер обмена.
+     */
+    function copyPageSource() {
+      try {
+        const fullHtml = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+        const tempArea = document.createElement("textarea");
+        tempArea.value = fullHtml;
+        tempArea.setAttribute("readonly", "");
+        tempArea.style.position = "fixed";
+        tempArea.style.left = "-9999px";
+        document.body.appendChild(tempArea);
+        tempArea.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(tempArea);
+
+        if (copied) {
+          showToast("HTML-код скопирован");
+        } else {
+          showToast("Не удалось скопировать код");
+        }
+      } catch (err) {
+        console.error("Ошибка копирования кода:", err);
+        showToast("Ошибка при копировании");
+      }
+    }
+
+    /**
+     * Инициализация обработчиков интерфейса и периодического обновления.
+     */
+    function initScheduleWidget() {
+      const toggleBtn = document.getElementById("togglePreviewModeBtn");
+      const simPanel = document.getElementById("simControls");
+      const simDaySelect = document.getElementById("simDaySelect");
+      const simTimeInput = document.getElementById("simTimeInput");
+      const resetSimBtn = document.getElementById("resetSimBtn");
+      const copyBtn = document.getElementById("copyHtmlBtn");
+
+      if (toggleBtn && simPanel) {
+        toggleBtn.addEventListener("click", () => {
+          simulationState.enabled = !simulationState.enabled;
+          simPanel.classList.toggle("hidden", !simulationState.enabled);
+
+          if (simulationState.enabled && !simulationState.timeOverride) {
+            const now = new Date();
+            simulationState.timeOverride = formatMinutesToClock(
+              now.getHours() * 60 + now.getMinutes()
+            );
+            if (simTimeInput) {
+              simTimeInput.value = simulationState.timeOverride;
+            }
+          }
+          renderWidget();
+        });
+      }
+
+      if (simDaySelect) {
+        simDaySelect.addEventListener("change", (e) => {
+          simulationState.dayOverride = e.target.value;
+          renderWidget();
+        });
+      }
+
+      if (simTimeInput) {
+        simTimeInput.addEventListener("input", (e) => {
+          simulationState.timeOverride = e.target.value;
+          renderWidget();
+        });
+      }
+
+      if (resetSimBtn) {
+        resetSimBtn.addEventListener("click", () => {
+          simulationState.enabled = false;
+          simulationState.dayOverride = "auto";
+          simulationState.timeOverride = "";
+          if (simDaySelect) simDaySelect.value = "auto";
+          if (simTimeInput) simTimeInput.value = "";
+          if (simPanel) simPanel.classList.add("hidden");
+          renderWidget();
+        });
+      }
+
+      if (copyBtn) {
+        copyBtn.addEventListener("click", copyPageSource);
+      }
+
+      renderWidget();
+
+      // Регулярное обновление каждую минуту и при возврате на вкладку
+      setInterval(renderWidget, 15000);
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+          renderWidget();
+        }
+      });
+      window.addEventListener("pageshow", renderWidget);
+    }
+
+    window.addEventListener("DOMContentLoaded", initScheduleWidget);
+  </script>
+
+</body></html> 
